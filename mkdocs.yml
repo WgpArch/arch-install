@@ -1,0 +1,38 @@
+site_name: Arch Linux Installation Guide
+site_url: https://wgparch.github.io/arch-install/
+repo_url: https://github.com/WgpArch/arch-install
+repo_name: WgpArch/arch-install
+
+theme:
+  name: material
+  palette:
+    - scheme: slate
+      primary: blue
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - scheme: default
+      primary: blue
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - toc.integrate
+    - search.highlight
+
+nav:
+  - Home: index.md
+  - BIOS Guide: bios.md
+  - UEFI Guide: uefi.md
+  - Post-Installation: post-install.md
+
+markdown_extensions:
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences
+  - attr_list
+  - md_in_html
