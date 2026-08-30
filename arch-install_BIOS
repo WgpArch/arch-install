@@ -1,0 +1,83 @@
+#Make bootable usb flash drive
+dd bs=4M status=progress if=arch.iso of=/dev/sdb oflag=sync
+#My Arch Linux Installation Guide
+#Download the Arch Linux ISO from the [official website](https://archlinux.org/download/).
+# Download checksum file
+wget https://archive.archlinux.org/iso/2025.07.01/sha256sums.txt
+# Verify
+sha256sum -c sha256sums.tx
+#This guide documents the steps I followed to install Arch Linux on my system. Note that this setup is for a system using BIOS.
+#Create a bootable USB or DVD cd using dd command.
+#Example using dd (run this command)
+sudo dd bs=4M status=progress if=~/Downloads/archlinux-2025.07.01-x86_64.iso of=/dev/sdX oflag=sync
+#Boot from Installation Media
+#Use lsblk to identify HDD or SSD
+#Wipe HDD or SSD with dd command
+#dd if=/dev/zero of=/dev/sda bs=4K status=progress
+#Boot with live cd once booted into live cd connect to internet via LAN cable nmcli
+
+# Scan for networks
+nmcli device wifi list
+
+# Connect
+nmcli device wifi connect "" ifname wlp2s0
+
+#Partition HDD or SSD I use cfdisk, root partition 60GB, boot partition 512m, 
+ swap partition 4GB, home partition remainder on device (500GB SSD)
+lsblk
+mount /dev/sda1 /mnt
+mkdir /mnt/{boot,home}
+mount /dev/sda2 /mnt/boot
+mount /dev/sda4 /mnt/home
+#Create Filesystem
+mkfs.ext4 /dev/sda1
+mkfs.ext4 /dev/sda2
+mkswap  /dev/sda3
+mkfs.ext4 /dev/sda4
+#Mount partitions
+mount /dev/sda1 /mnt
+mount /dev/sda2 /mnt/boot
+swapon  /dev/sda3
+mount /dev/sda4 /mnt/home
+
+#First do pacman -Sy
+pacman -Sy && pacman -S archlinux-keyring && pacman-key --populate
+#Use the pacstrap script to install the base package Linux kernel and firmware for common hardware:
+pacstrap -K /mnt acpi base base-devel curl dhcpcd git jq linux linux-firmware nano sudo wget
+#Generate an fstab file -U or -L  to define by UUID or labels
+genfstab -U /mnt >> /mnt/etc/fstab
+#Change root into the new system
+arch-chroot  /mnt /bin/bash
+#Set the time zone
+ln -sf /usr/share/zoneinfo/Contry or Region/City /etc/localtime
+hwclock --systohc
+#Edit locale & set the LANG variable accordingly
+nano /etc/locale.gen
+locale-gen
+#Example LANG=en_ZA.UTF-8
+echo LANG=en_ZA.UTF-8 > /etc/locale.conf
+#The same for hostname
+echo archhack > /etc/hostname
+#Edit pacman.conf color multilib etc
+nano /etc/pacman.conf
+pacman -Syy
+#Add root passwd
+passwd
+#Add user
+useradd -m -u 1000 -G wheel,storage,audio,video -s /bin/bash wgparch
+passwd wgparch
+#/etc/sudoers file
+EDITOR=nano visudo
+#Install grub
+pacman -S grub
+grub-install --recheck /dev/sda
+grub-mkconfig -o /boot/grub/grub.cfg
+#Creating a new initramfs 
+mkinitcpio -p linux
+#Enable dhcpcd
+systemctl enable dhcpcd
+#Exit chroot
+exit
+lsblk && df -H
+umount -R /mnt
+reboot
